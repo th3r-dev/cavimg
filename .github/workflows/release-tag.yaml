@@ -34,6 +34,7 @@ jobs:
 
     permissions:
       contents: write
+      actions: write
 
     steps:
       - uses: actions/checkout@v6
@@ -50,6 +51,7 @@ jobs:
         env:
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="$(node -p "require('./packages/cavimg/package.json').version")"
           tag="v${version}"
@@ -71,13 +73,12 @@ jobs:
           git push origin "refs/tags/${tag}"
 
           echo "::notice::Created tag ${tag} at ${MERGE_SHA}"
+          gh workflow run cavimg-package.yaml --ref "${tag}" -f mode=publish
           {
             echo "### Tagged ${tag}"
             echo ""
             echo "Commit: \`${MERGE_SHA}\`"
             echo ""
-            echo "**Publishing is not automatic.** Tags pushed by \`GITHUB_TOKEN\` do not trigger"
-            echo "other workflows, so \`cavimg-package.yaml\` did not fire."
-            echo ""
-            echo "To release: Actions → **cavimg-package** → Run workflow → \`mode: stage\`."
+            echo "Started **cavimg-package** in \`publish\` mode on \`${tag}\`."
+            echo "It waits for a reviewer to approve the \`cavimg-package-env\` deployment, then publishes to npm."
           } >> "$GITHUB_STEP_SUMMARY"
