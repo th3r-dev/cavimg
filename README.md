@@ -1,4 +1,9 @@
-# cavimg
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg">
+    <img src="brand/wordmark-light.svg" alt="cavimg" width="264" height="64">
+  </picture>
+</h1>
 
 [![npm version](https://img.shields.io/npm/v/cavimg?logo=npm&color=cb3837)](https://www.npmjs.com/package/cavimg)
 [![npm downloads](https://img.shields.io/npm/dm/cavimg)](https://www.npmjs.com/package/cavimg)
@@ -11,16 +16,25 @@ framework and has no runtime dependencies.
 It stops casual copying only. The browser still downloads the file, so anyone with DevTools
 can get it. See [Limits](#limits).
 
-**[Try it in your browser](https://theeraphatstudent.github.io/cavimg/)**: right-click a
+**[Try it in your browser](https://th3r-dev.github.io/cavimg/)**: right-click a
 plain `<img>` and a `<cav-img>` side by side.
 
 ![A plain <img> opens its save menu and drags out; a <cav-img> does neither](images/showcase.gif)
 
 ## How it works
 
-![Six steps: the page declares a cav-img tag, the element loads the image in memory, decodes it to an ImageBitmap, draws it to a canvas, removes the src attribute and hardens the canvas. Right-click save, drag-out and the URL in the Elements panel are blocked. The Network tab, canvas.toDataURL and screenshots still work.](images/how-it-works.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/how-it-works-dark.svg">
+  <img src="images/how-it-works-light.svg" alt="How cavimg works, in two modes. src mode, no server change: your page loads the image in memory and draws it on a canvas with the URL removed, which blocks right-click save and drag-out but not the Network tab or toDataURL. Manifest mode, with cavimg-origin: the server shuffles the image into 8 signed pieces and the element puts them back on a canvas scripts can't read, which blocks the Network tab and toDataURL but not screenshots or people who read the code." width="1120" height="480">
+</picture>
 
-The image is fetched and decoded in memory, drawn to a canvas inside a shadow root, and the `src` attribute is then removed from the page. The right half of the diagram is what it can't stop; see [Limits](#limits).
+**`src` mode** needs no server change. The image is fetched and decoded in memory, drawn to a
+canvas inside a shadow root, and the `src` attribute is removed from the page.
+
+**`manifest` mode** (experimental) needs an image server running `cavimg-origin`. The server
+shuffles the image into tiles with a secret key and sends them as 8 signed pieces that expire
+after 60 seconds. The element puts the tiles back on a canvas the browser won't let scripts
+read. See [Scrambled delivery](#scrambled-delivery-experimental).
 
 ## Install
 
@@ -106,11 +120,24 @@ Resizing or re-mounting redraws from the cached bitmap without fetching again.
 
 ## Limits
 
-cavimg blocks right-click save, drag-out, copy image, and the URL in the Elements panel. It
-can't block the Network tab, `canvas.toDataURL()`, `getImageData()`, screenshots or
-headless scraping, and neither can any other client-side canvas library. Don't use it for
-images that have to stay private. Every copy path and what cavimg does about it is in the
+cavimg blocks right-click save, drag-out, copy image, and the URL in the Elements panel. In
+`src` mode it can't block the Network tab, `canvas.toDataURL()`, `getImageData()`,
+screenshots or headless scraping, and neither can any other client-side canvas library.
+`manifest` mode blocks the Network tab and canvas reads too, but not screenshots, and not
+someone who reads cavimg's code and rebuilds the pieces. Don't use it for images that have
+to stay private. Every copy path and what each mode does about it is in the
 [threat matrix](docs/threat-matrix.md).
+
+## Scrambled delivery (experimental)
+
+```html
+<cav-img manifest="https://images.example.com/m/poster" alt="Poster"></cav-img>
+```
+
+The page origin must be on the server's allowlist. The server side, `cavimg-origin`, lives in
+[`packages/cavimg-origin`](packages/cavimg-origin) and isn't on npm yet. It costs about 20%
+more bytes than a plain JPEG for a photo. Design, tests and measurements:
+[`docs/poc/scrambled-delivery`](docs/poc/scrambled-delivery/REPORT.md).
 
 ## Development
 

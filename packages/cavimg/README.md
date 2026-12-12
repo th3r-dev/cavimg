@@ -1,4 +1,4 @@
-# cavimg
+<h1><img src="https://raw.githubusercontent.com/th3r-dev/cavimg/main/brand/wordmark-light.svg" alt="cavimg" width="264" height="64"></h1>
 
 `<cav-img>` draws an image to a `<canvas>`. The image can't be saved with a right-click or
 dragged to the desktop, and its URL doesn't show in the DOM inspector. It works in any
@@ -7,9 +7,11 @@ framework and has no runtime dependencies.
 It stops casual copying only. The browser still downloads the file, so anyone with DevTools
 can get it.
 
-**[Try it in your browser](https://theeraphatstudent.github.io/cavimg/)**
+**[Try it in your browser](https://th3r-dev.github.io/cavimg/)**
 
-![A plain <img> opens its save menu and drags out; a <cav-img> does neither](https://raw.githubusercontent.com/TheeraphatStudent/cavimg/main/images/showcase.gif)
+![A plain <img> opens its save menu and drags out; a <cav-img> does neither](https://raw.githubusercontent.com/th3r-dev/cavimg/main/images/showcase.gif)
+
+![How cavimg works, in two modes. src mode, no server change: your page loads the image in memory and draws it on a canvas with the URL removed, which blocks right-click save and drag-out but not the Network tab or toDataURL. Manifest mode, with cavimg-origin: the server shuffles the image into 8 signed pieces and the element puts them back on a canvas scripts can't read, which blocks the Network tab and toDataURL but not screenshots or people who read the code.](https://raw.githubusercontent.com/th3r-dev/cavimg/main/images/how-it-works-light.svg)
 
 ## Install
 
@@ -49,7 +51,7 @@ Images from another host need CORS headers, or `cav-error` fires.
 Blocks right-click save, drag-out, copy image, and the URL in the Elements panel. Can't
 block the Network tab, `canvas.toDataURL()`, screenshots or headless scraping. Don't use it
 for images that have to stay private.
-[Threat matrix](https://github.com/TheeraphatStudent/cavimg/blob/main/docs/threat-matrix.md)
+[Threat matrix](https://github.com/th3r-dev/cavimg/blob/main/docs/threat-matrix.md)
 
 ## License
 
