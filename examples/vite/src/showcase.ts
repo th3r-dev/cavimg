@@ -7,7 +7,6 @@ declare global {
   }
 }
 
-const FRAMES = 24;
 const cursor = document.getElementById('cursor')!;
 const menu = document.getElementById('menu')!;
 const chip = document.getElementById('chip')!;
