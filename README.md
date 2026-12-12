@@ -16,6 +16,12 @@ plain `<img>` and a `<cav-img>` side by side.
 
 ![A plain <img> opens its save menu and drags out; a <cav-img> does neither](images/showcase.gif)
 
+## How it works
+
+![Six steps: the page declares a cav-img tag, the element loads the image in memory, decodes it to an ImageBitmap, draws it to a canvas, removes the src attribute and hardens the canvas. Right-click save, drag-out and the URL in the Elements panel are blocked. The Network tab, canvas.toDataURL and screenshots still work.](images/how-it-works.svg)
+
+The image is fetched and decoded in memory, drawn to a canvas inside a shadow root, and the `src` attribute is then removed from the page. The right half of the diagram is what it can't stop; see [Limits](#limits).
+
 ## Install
 
 ```bash

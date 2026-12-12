@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" aria-labelledby="how-title how-desc">
+<title id="how-title">How cavimg works</title>
+<desc id="how-desc">Flow of six steps: the page declares a cav-img tag, the element loads the image in memory, decodes it to an ImageBitmap, draws it on a canvas in a shadow root, removes the src attribute and sets role and aria-label, and hardens the canvas. Right-click save, drag-out and the URL in the Elements panel are blocked. The Network tab, canvas.toDataURL and screenshots are still possible, so this is casual deterrence only.</desc>
+<defs>
+<marker id="ar" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#9aa6bf"/></marker>
+<style>
+text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.hl,.lane-hl{opacity:0}
+.tok{animation:tok 14s linear infinite}
+.lane-hl{animation:lane 14s linear infinite}
+.h0{animation:h 14s linear infinite;animation-delay:0.000s}
+.h1{animation:h 14s linear infinite;animation-delay:2.333s}
+.h2{animation:h 14s linear infinite;animation-delay:4.667s}
+.h3{animation:h 14s linear infinite;animation-delay:7.000s}
+.h4{animation:h 14s linear infinite;animation-delay:9.333s}
+.h5{animation:h 14s linear infinite;animation-delay:11.667s}
+@keyframes tok{0.00%,11.67%{transform:translateX(0px)}16.67%,28.33%{transform:translateX(152px)}33.33%,45.00%{transform:translateX(304px)}50.00%,61.67%{transform:translateX(456px)}66.67%,78.33%{transform:translateX(608px)}83.33%,100.00%{transform:translateX(760px)}}
+@keyframes h{0%{opacity:0}2%{opacity:1}14.67%{opacity:1}16.67%{opacity:0}100%{opacity:0}}
+@keyframes lane{0%,83.33%{opacity:0}87.33%,94%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tok,.hl,.lane-hl{animation:none!important;display:none}}
+</style>
+</defs>
+<rect width="960" height="432" rx="12" fill="#0b1020"/>
+
+<line x1="169" y1="114" x2="184" y2="114" stroke="#9aa6bf" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="321" y1="114" x2="336" y2="114" stroke="#9aa6bf" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="473" y1="114" x2="488" y2="114" stroke="#9aa6bf" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="625" y1="114" x2="640" y2="114" stroke="#9aa6bf" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="777" y1="114" x2="792" y2="114" stroke="#9aa6bf" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="32" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="52" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="52" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">1</text>
+<text x="68" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Markup</text>
+<text x="44" y="100" fill="#9aa6bf" font-size="12">Page declares</text>
+<text class="m" x="44" y="122" fill="#e7ecf5" font-size="12">&lt;cav-img src&gt;</text>
+<text x="44" y="144" fill="#9aa6bf" font-size="12">with alt text</text>
+<rect class="hl h0" x="30" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<rect x="184" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="204" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="204" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">2</text>
+<text x="220" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Load in memory</text>
+<text class="m" x="196" y="100" fill="#e7ecf5" font-size="12">new Image()</text>
+<text x="196" y="122" fill="#9aa6bf" font-size="12">CORS anonymous</text>
+<text x="196" y="144" fill="#9aa6bf" font-size="12">never mounted</text>
+<rect class="hl h1" x="182" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<rect x="336" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="356" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="356" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">3</text>
+<text x="372" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Decode</text>
+<text class="m" x="348" y="100" fill="#e7ecf5" font-size="12">ImageBitmap</text>
+<text x="348" y="122" fill="#9aa6bf" font-size="12">Image src is</text>
+<text x="348" y="144" fill="#9aa6bf" font-size="12">discarded</text>
+<rect class="hl h2" x="334" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<rect x="488" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="508" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="508" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">4</text>
+<text x="524" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Draw</text>
+<text class="m" x="500" y="100" fill="#e7ecf5" font-size="12">&lt;canvas&gt;</text>
+<text x="500" y="122" fill="#9aa6bf" font-size="12">in open shadow root</text>
+<text x="500" y="144" fill="#9aa6bf" font-size="12">resize redraws</text>
+<text x="500" y="166" fill="#9aa6bf" font-size="12">from the bitmap</text>
+<rect class="hl h3" x="486" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<rect x="640" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="660" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="660" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">5</text>
+<text x="676" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Scrub the DOM</text>
+<text x="652" y="100" fill="#9aa6bf" font-size="12">src attribute gone</text>
+<text class="m" x="652" y="122" fill="#e7ecf5" font-size="12">role=img</text>
+<text class="m" x="652" y="144" fill="#e7ecf5" font-size="12">aria-label</text>
+<text class="m" x="652" y="166" fill="#e7ecf5" font-size="12">cav-load</text>
+<rect class="hl h4" x="638" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<rect x="792" y="40" width="136" height="148" rx="8" fill="#141b30" stroke="#263149"/>
+<circle cx="812" cy="64" r="10" fill="none" stroke="#9aa6bf"/><text x="812" y="68" text-anchor="middle" fill="#e7ecf5" font-size="12" font-weight="700">6</text>
+<text x="828" y="69" fill="#e7ecf5" font-size="12" font-weight="700">Harden</text>
+<text class="m" x="804" y="100" fill="#e7ecf5" font-size="12">draggable=false</text>
+<text x="804" y="122" fill="#9aa6bf" font-size="12">contextmenu and</text>
+<text x="804" y="144" fill="#9aa6bf" font-size="12">dragstart cancelled</text>
+<text x="804" y="166" fill="#9aa6bf" font-size="12">no user-select</text>
+<rect class="hl h5" x="790" y="38" width="140" height="152" rx="10" fill="none" stroke="#e7ecf5" stroke-width="2" aria-hidden="true"/>
+<line x1="32" y1="216" x2="928" y2="216" stroke="#263149" stroke-width="2"/>
+<circle cx="100" cy="216" r="4" fill="#263149"/>
+<circle cx="252" cy="216" r="4" fill="#263149"/>
+<circle cx="404" cy="216" r="4" fill="#263149"/>
+<circle cx="556" cy="216" r="4" fill="#263149"/>
+<circle cx="708" cy="216" r="4" fill="#263149"/>
+<circle cx="860" cy="216" r="4" fill="#263149"/>
+<g class="tok" aria-hidden="true"><circle cx="100" cy="216" r="8" fill="#e7ecf5"/><circle cx="100" cy="216" r="13" fill="none" stroke="#e7ecf5" stroke-opacity=".4"/></g>
+<rect x="32" y="248" width="436" height="136" rx="8" fill="#141b30" stroke="#263149"/>
+<rect class="lane-hl" x="30" y="246" width="440" height="140" rx="10" fill="none" stroke="#9be8bf" stroke-width="2" aria-hidden="true"/>
+<text x="48" y="276" fill="#9be8bf" font-size="12" font-weight="700" letter-spacing="1.5">BLOCKED</text>
+<text x="452" y="276" text-anchor="end" fill="#9aa6bf" font-size="12"></text>
+<line x1="48" y1="288" x2="452" y2="288" stroke="#263149"/>
+<circle cx="58" cy="312" r="9" fill="none" stroke="#9be8bf" stroke-width="1.5"/><path d="M54 312l3 3.5 5-6.5" fill="none" stroke="#9be8bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="78" y="316" fill="#e7ecf5" font-size="12">Right-click save</text>
+<circle cx="58" cy="340" r="9" fill="none" stroke="#9be8bf" stroke-width="1.5"/><path d="M54 340l3 3.5 5-6.5" fill="none" stroke="#9be8bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="78" y="344" fill="#e7ecf5" font-size="12">Drag the image out</text>
+<circle cx="58" cy="368" r="9" fill="none" stroke="#9be8bf" stroke-width="1.5"/><path d="M54 368l3 3.5 5-6.5" fill="none" stroke="#9be8bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="78" y="372" fill="#e7ecf5" font-size="12">URL in the Elements panel</text>
+<rect x="492" y="248" width="436" height="136" rx="8" fill="#141b30" stroke="#263149"/>
+<rect class="lane-hl" x="490" y="246" width="440" height="140" rx="10" fill="none" stroke="#ffb4c0" stroke-width="2" aria-hidden="true"/>
+<text x="508" y="276" fill="#ffb4c0" font-size="12" font-weight="700" letter-spacing="1.5">STILL POSSIBLE</text>
+<text x="912" y="276" text-anchor="end" fill="#9aa6bf" font-size="12"></text>
+<line x1="508" y1="288" x2="912" y2="288" stroke="#263149"/>
+<rect x="509" y="303" width="18" height="18" rx="3" transform="rotate(45 518 312)" fill="none" stroke="#ffb4c0" stroke-width="1.5"/><path d="M514.5 308.5l7 7M521.5 308.5l-7 7" stroke="#ffb4c0" stroke-width="1.8" stroke-linecap="round"/>
+<text x="538" y="316" fill="#e7ecf5" font-size="12">Network tab request</text>
+<rect x="509" y="331" width="18" height="18" rx="3" transform="rotate(45 518 340)" fill="none" stroke="#ffb4c0" stroke-width="1.5"/><path d="M514.5 336.5l7 7M521.5 336.5l-7 7" stroke="#ffb4c0" stroke-width="1.8" stroke-linecap="round"/>
+<text x="538" y="344" fill="#e7ecf5" font-size="12">canvas.toDataURL()</text>
+<rect x="509" y="359" width="18" height="18" rx="3" transform="rotate(45 518 368)" fill="none" stroke="#ffb4c0" stroke-width="1.5"/><path d="M514.5 364.5l7 7M521.5 364.5l-7 7" stroke="#ffb4c0" stroke-width="1.8" stroke-linecap="round"/>
+<text x="538" y="372" fill="#e7ecf5" font-size="12">Screenshots and scraping</text>
+<text x="432" y="412" text-anchor="middle" fill="#9aa6bf" font-size="12">Casual deterrence only: the browser still downloads the file.</text>
+</svg>
