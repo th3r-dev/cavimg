@@ -36,7 +36,29 @@ env:
   DRY_RUN: ${{ inputs.dry_run }}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.npm.outputs.published }}
+      version: ${{ steps.npm.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Is this version already on npm?
+        id: npm
+        run: |
+          version="$(node -p "require('./${PACKAGE_DIR}/package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if npm view "cavimg@${version}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::cavimg@${version} is already on npm; nothing to publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: check
+    if: needs.check.outputs.published != 'true' || inputs.dry_run == true
     runs-on: ubuntu-latest
 
     environment: cavimg-package-env
