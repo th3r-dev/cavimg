@@ -1,7 +1,7 @@
 """Build cavimg's brand assets from one token table.
 
-Writes brand/tokens.css, brand/mark.svg, brand/wordmark-{dark,light}.svg and
-images/how-it-works-{dark,light}.svg. Run from the repo root:
+Writes brand/tokens.css, brand/mark.svg, brand/wordmark-{dark,light}.svg,
+brand/social-preview.svg and images/how-it-works-{dark,light}.svg. Run from the repo root:
 
     uv run --no-project python brand/build.py
     uv run --no-project python brand/build.py --selftest
@@ -231,12 +231,52 @@ def diagram(theme: str) -> str:
     return "".join(parts)
 
 
+def social() -> str:
+    t = THEMES["dark"]
+    inner = re.sub(r"(?:^<svg[^>]*>)|(?:<title[^>]*>.*?</title>)|(?:</svg>\n$)", "", mark(bg=t["panel"], tile=t["ok"]))
+    big = 40
+    gap = 10
+    def grid(ox: int, oy: int, shuffled: bool) -> str:
+        out = []
+        for slot in range(MOSAIC_COLS * MOSAIC_ROWS):
+            k = SHUFFLE[slot] if shuffled else slot
+            x = ox + (slot % MOSAIC_COLS) * (big + gap)
+            y = oy + (slot // MOSAIC_COLS) * (big + gap)
+            out.append(f'<rect x="{x}" y="{y}" width="{big}" height="{big}" rx="6" fill="{ramp(k, t)}"/>')
+        return "".join(out)
+    gw = MOSAIC_COLS * big + (MOSAIC_COLS - 1) * gap
+    gh = MOSAIC_ROWS * big + (MOSAIC_ROWS - 1) * gap
+    lx, rx, gy = 744, 1004, 300
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="cavimg-social-title cavimg-social-desc">'
+        '<title id="cavimg-social-title">cavimg</title>'
+        '<desc id="cavimg-social-desc">A web component that shows images on a canvas, so they cannot be right-click saved, dragged out or copied from the page.</desc>'
+        f'<rect width="1280" height="640" fill="{t["bg"]}"/>'
+        f'<g transform="translate(96 96) scale(1.5)">{inner}</g>'
+        f'<text x="212" y="166" fill="{t["ink"]}" font-family="{MONO}" font-size="64" font-weight="600" letter-spacing="-1">cavimg</text>'
+        f'<text x="96" y="296" fill="{t["ink"]}" font-family="{SANS}" font-size="52" font-weight="700" letter-spacing="-1">Images on a canvas.</text>'
+        f'<text x="96" y="360" fill="{t["muted"]}" font-family="{SANS}" font-size="32">No right-click save, no drag-out,</text>'
+        f'<text x="96" y="404" fill="{t["muted"]}" font-family="{SANS}" font-size="32">no copying from the page.</text>'
+        f'<rect x="96" y="484" width="248" height="56" rx="6" fill="{t["panel"]}" stroke="{t["line"]}"/>'
+        f'<text x="120" y="521" fill="{t["ok"]}" font-family="{MONO}" font-size="26">npm i cavimg</text>'
+        f'<text x="376" y="521" fill="{t["muted"]}" font-family="{MONO}" font-size="22">th3r-dev.github.io/cavimg</text>'
+        + grid(lx, gy - gh // 2, True)
+        + f'<path d="M{lx + gw + 20} {gy} H{rx - 24}" stroke="{t["muted"]}" stroke-width="3" fill="none"/>'
+        + f'<path d="M{rx - 34} {gy - 9} L{rx - 22} {gy} L{rx - 34} {gy + 9}" stroke="{t["muted"]}" stroke-width="3" fill="none" stroke-linejoin="round"/>'
+        + grid(rx, gy - gh // 2, False)
+        + f'<text x="{lx}" y="{gy + gh // 2 + 48}" fill="{t["muted"]}" font-family="{MONO}" font-size="20">sent shuffled</text>'
+        + f'<text x="{rx}" y="{gy + gh // 2 + 48}" fill="{t["ok"]}" font-family="{MONO}" font-size="20">drawn in place</text>'
+        + "</svg>\n"
+    )
+
+
 def outputs() -> dict[Path, str]:
     files = {
         ROOT / "brand/tokens.css": tokens_css(),
         ROOT / "brand/mark.svg": mark(),
         ROOT / "brand/wordmark-dark.svg": wordmark("dark"),
         ROOT / "brand/wordmark-light.svg": wordmark("light"),
+        ROOT / "brand/social-preview.svg": social(),
     }
     for theme in THEMES:
         files[ROOT / f"images/how-it-works-{theme}.svg"] = diagram(theme)

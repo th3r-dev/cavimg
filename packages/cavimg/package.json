@@ -1,7 +1,7 @@
 {
   "name": "cavimg",
-  "version": "1.1.0",
-  "description": "An covering image: render an image to <canvas> to make it undraggable and harder to copy",
+  "version": "1.1.1",
+  "description": "A web component that shows images on a canvas, so they can't be right-click saved, dragged out or copied from the page",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -46,7 +46,12 @@
     "undraggable",
     "image-security",
     "browser",
-    "web-component"
+    "web-component",
+    "web-components",
+    "custom-elements",
+    "custom-element",
+    "scrambled-images",
+    "image-scramble"
   ],
   "author": "th33raphat",
   "license": "MIT",
