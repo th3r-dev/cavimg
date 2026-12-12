@@ -1,0 +1,25 @@
+{
+  "name": "cavimg-origin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Image origin for cavimg: serves keyed tile-scrambled JPEGs behind signed, expiring URLs",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "author": "th33raphat",
+  "dependencies": {
+    "cavimg": "workspace:*",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

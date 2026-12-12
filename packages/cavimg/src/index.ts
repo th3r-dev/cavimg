@@ -8,6 +8,8 @@ export { computeFit } from './fit';
 export { drawBitmap } from './render';
 export { loadImageBitmap } from './loader';
 export { harden } from './protect';
+export { permutation } from './permutation';
+export { unscramble, loadScrambled, type ScrambleManifest } from './scrambled';
 export type { FitMode, FitRect } from './types';
 
 export const VERSION = '1.0.0';

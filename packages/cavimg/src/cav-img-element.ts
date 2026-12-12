@@ -1,19 +1,24 @@
 import { loadImageBitmap } from './loader';
-import { drawBitmap } from './render';
+import { loadScrambled } from './scrambled';
+import { drawBitmap, type DrawSource } from './render';
 import { harden } from './protect';
 import type { FitMode } from './types';
 
 const FIT_MODES: readonly FitMode[] = ['contain', 'cover', 'fill'];
-const SHADOW_CSS = ':host{display:block}canvas{display:block;width:100%;height:100%}';
+const SHADOW_CSS =
+  ':host{display:block}canvas{display:block;width:100%;height:100%}@media print{canvas{visibility:hidden}}';
+
+type Source = 'src' | 'manifest';
 
 export class CavImgElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ['src', 'fit', 'alt'];
+    return ['src', 'manifest', 'fit', 'alt'];
   }
 
   #canvas: HTMLCanvasElement;
   #url: string | null = null;
-  #bitmap: ImageBitmap | null = null;
+  #source: Source = 'src';
+  #bitmap: DrawSource | null = null;
   #ro: ResizeObserver | null = null;
   #unharden: (() => void) | null = null;
   #connected = false;
@@ -38,7 +43,7 @@ export class CavImgElement extends HTMLElement {
       this.removeAttribute('src');
       return;
     }
-    this.#loadFrom(value);
+    this.#loadFrom(value, 'src');
   }
 
   get fit(): FitMode {
@@ -50,7 +55,7 @@ export class CavImgElement extends HTMLElement {
   }
 
   load(url: string): void {
-    this.#loadFrom(url);
+    this.#loadFrom(url, 'src');
   }
 
   connectedCallback(): void {
@@ -69,10 +74,12 @@ export class CavImgElement extends HTMLElement {
     } else if (this.#pending) {
       // A load started before connect is already in flight; it will render on resolve.
     } else if (this.#url) {
-      this.#loadFrom(this.#url);
+      this.#loadFrom(this.#url, this.#source);
     } else {
-      const attr = this.getAttribute('src');
-      if (attr) this.#loadFrom(attr);
+      const manifest = this.getAttribute('manifest');
+      const src = this.getAttribute('src');
+      if (manifest) this.#loadFrom(manifest, 'manifest');
+      else if (src) this.#loadFrom(src, 'src');
     }
   }
 
@@ -87,8 +94,8 @@ export class CavImgElement extends HTMLElement {
 
   attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
     if (!this.#connected) return; // ignore initial-parse attribute sets; connectedCallback handles them
-    if (name === 'src') {
-      if (value) this.#loadFrom(value);
+    if (name === 'src' || name === 'manifest') {
+      if (value) this.#loadFrom(value, name);
     } else if (name === 'fit') {
       this.#redraw();
     } else if (name === 'alt') {
@@ -97,19 +104,21 @@ export class CavImgElement extends HTMLElement {
     }
   }
 
-  #loadFrom(url: string): void {
+  #loadFrom(url: string, source: Source): void {
     this.#url = url;
+    this.#source = source;
     this.#pending = true;
     const token = ++this.#token;
-    loadImageBitmap(url)
+    const load: Promise<DrawSource> = source === 'manifest' ? loadScrambled(url) : loadImageBitmap(url);
+    load
       .then((bitmap) => {
         if (token !== this.#token) {
-          bitmap.close?.();
+          if ('close' in bitmap) bitmap.close?.();
           return;
         }
         this.#pending = false;
         this.#bitmap = bitmap;
-        this.removeAttribute('src'); // scrub the URL from the DOM; #url still holds it
+        this.removeAttribute(source); // scrub the URL from the DOM; #url still holds it
         this.style.aspectRatio = `${bitmap.width} / ${bitmap.height}`;
         this.#redraw();
         this.dispatchEvent(new CustomEvent('cav-load'));
