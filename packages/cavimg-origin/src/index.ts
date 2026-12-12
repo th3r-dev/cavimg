@@ -65,7 +65,7 @@ export async function scramble(input: Buffer, { cell, seed, pieces = 8, quality 
     return { from, count, cols: pieceCols, w, h: Math.ceil(count / pieceCols) * cell, buf: Buffer.alloc(w * Math.ceil(count / pieceCols) * cell * 3) };
   });
 
-  const clamp = (v: number): number => (v < 0 ? 0 : v >= tile ? tile - 1 : v);
+  const clamp = (v: number): number => Math.min(Math.max(v, 0), tile - 1);
   for (let at = 0; at < order.length; at++) {
     const piece = layout[Math.floor(at / perPiece)];
     const j = at - piece.from;
@@ -126,7 +126,7 @@ export interface OriginOptions {
 
 const ID = '[A-Za-z0-9_-]{1,64}';
 const MANIFEST_PATH = new RegExp(`^/m/(${ID})$`);
-const IMAGE_PATH = new RegExp(`^/i/(${ID})/(\\d+)/(\\d{1,3})\\.jpg$`);
+const IMAGE_PATH = new RegExp(String.raw`^/i/(${ID})/(\d+)/(\d{1,3})\.jpg$`);
 
 /**
  * An HTTP handler for the image origin.
@@ -172,7 +172,7 @@ export function createOrigin(options: OriginOptions): (req: IncomingMessage, res
   return (req, res) => {
     void (async () => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
-      const url = new URL(req.url ?? '/', 'http://origin.invalid');
+      const url = new URL(req.url ?? '/', 'https://origin.invalid');
 
       const m = MANIFEST_PATH.exec(url.pathname);
       if (m) {

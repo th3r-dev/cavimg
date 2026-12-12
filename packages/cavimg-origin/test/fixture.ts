@@ -30,7 +30,7 @@ export function photoRaw(width = W, height = H): Buffer {
   return out;
 }
 
-export async function photoPng(width = W, height = H): Promise<Buffer> {
+export function photoPng(width = W, height = H): Promise<Buffer> {
   return sharp(photoRaw(width, height), { raw: { width, height, channels: 3 } }).png().toBuffer();
 }
 

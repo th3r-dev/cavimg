@@ -9,10 +9,10 @@ export function permutation(seed: string, n: number): number[] {
   if (!SEED_PATTERN.test(seed)) throw new Error('cavimg: seed must be 32 hex characters');
   if (!Number.isInteger(n) || n < 0) throw new Error('cavimg: n must be a non-negative integer');
 
-  let a = parseInt(seed.slice(0, 8), 16) | 0;
-  let b = parseInt(seed.slice(8, 16), 16) | 0;
-  let c = parseInt(seed.slice(16, 24), 16) | 0;
-  let d = parseInt(seed.slice(24, 32), 16) | 0;
+  let a = Number.parseInt(seed.slice(0, 8), 16) | 0;
+  let b = Number.parseInt(seed.slice(8, 16), 16) | 0;
+  let c = Number.parseInt(seed.slice(16, 24), 16) | 0;
+  let d = Number.parseInt(seed.slice(24, 32), 16) | 0;
   const next = (): number => {
     const t = (((a + b) | 0) + d) | 0;
     d = (d + 1) | 0;
