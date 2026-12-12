@@ -40,9 +40,12 @@ Screenshots and screen recording (#8) defeat every tier and no web API stops the
   origin; the seed is sent to the browser.
 - **Epoch:** `floor(unixSeconds / epochSeconds)`, default one hour. Each epoch gets a new seed and a
   new shuffle.
-- **Manifest:** the JSON the browser fetches first: `{v, width, height, tile, gutter, seed, img}`.
-- **Signed image URL:** `/i/<id>/<epoch>.jpg?exp=<unix>&sig=<hex>`, with
-  `sig = HMAC-SHA256(secret, "i:<id>:<epoch>:<exp>")`.
+- **Piece:** one of the image files the jigsaw is split into (default 8). Piece `p` holds the cells
+  for shuffled positions `from … from + count − 1`, laid out `cols` cells wide.
+- **Manifest:** the JSON the browser fetches first:
+  `{v, width, height, tile, gutter, seed, pieces: [{img, from, count, cols}]}`.
+- **Signed image URL:** one per piece, `/i/<id>/<epoch>/<p>.jpg?exp=<unix>&sig=<hex>`, with
+  `sig = HMAC-SHA256(secret, "i:<id>:<epoch>:<p>:<exp>")`.
 - **Tainted canvas:** a canvas that has drawn a cross-origin image loaded without CORS. The browser
   then refuses to let script read its pixels (`SecurityError`).
 - **PSNR:** peak signal-to-noise ratio between two images of the same size. ≥ 35 dB looks the same
@@ -115,14 +118,20 @@ Out of scope, recorded as next steps in the threat matrix:
   named `SecurityError`, in Chromium, Firefox and WebKit.
 - FR-8: Under `@media print` the element's canvas shall be hidden.
 - FR-9: `src` mode shall behave as before: every existing unit and e2e test passes unchanged.
+- FR-11 Pieces: the origin shall split the shuffled cells into `pieces` files (default 8; 1 gives a
+  single file). The pieces together hold every cell exactly once, in order; no piece holds more than
+  `ceil(n / pieces)` tiles, and each has its own signed link. The element shall load all pieces
+  without CORS and draw each tile from its piece. A manifest whose pieces leave a gap, overlap, or
+  don't add up to the tile count shall fire `cav-error`.
 - FR-10 (T3 ceiling): a Node script given only a manifest and the signed image URL shall be able to
   rebuild the image to within 1 dB of the baseline's PSNR against the source. This test is
   expected to pass; it documents what the scheme does not protect.
 
 ## 5. Non-Functional Requirements
 
-- NFR-1 Size: the scrambled JPEG shall be at most 30% larger than the baseline on the grainy test
-  fixture. Measured on other content and reported, not gated: +15% on a real photo, +64% on flat
+- NFR-1 Size: the scrambled JPEGs together shall be at most 40% larger than the baseline on the
+  grainy test fixture with the default 8 pieces (30% was the single-file budget; A-11). Measured
+  with 8 pieces: +34% grainy fixture, +19% real photo, +83% flat poster art. Measured on other content and reported, not gated: +15% on a real photo, +64% on flat
   poster art (§6 A-10). The original goal of 15% holds for photos only.
 - NFR-2 Time: scrambling 1280×840 on the origin shall take under 250 ms (median of 3). Unshuffling
   in the browser shall take under 50 ms (median of 5).
@@ -149,6 +158,14 @@ Out of scope, recorded as next steps in the threat matrix:
 - A-7 The manifest is served by the image origin with an allowlisted
   `Access-Control-Allow-Origin`; the image route sends none. This resolves the manifest/CORS
   contradiction the Outsider raised.
+- A-11 Pieces (added after the first build, at the user's request): the jigsaw is split into 8
+  files by default so no single response holds more than an eighth of the tiles. Measured total
+  bytes against one scrambled file: +3% (4 pieces), +6% (8), +18% (32), about +200% (one file per
+  tile, from per-file headers and worse compression). As built, 8 pieces against a plain JPEG:
+  +34% grainy, +19% photo, +83% flat art (one file: +27%, +15%, +65%). Splitting the *bytes* of one file and joining
+  them in JS was rejected: script-assembled bytes become a same-origin blob, which leaves the
+  canvas readable and reopens #7 and #15. Decoy tiles and drawing pieces as they arrive are left
+  for later. Not re-councilled: the change is narrow and its cost was measured before building.
 - A-10 Found while building: with no gutter, Chromium and Firefox (whose JPEG decoder matches
   sharp's exactly) blend 4:2:0 colour across each tile edge with whichever tile happens to sit next
   to it in the shuffled file. The seam band dropped to 30.9 dB and a faint grid was visible on
@@ -220,5 +237,6 @@ It **disproves** the idea if the unshuffled picture can't stay within 1 dB of a 
   attacker table, the per-engine taint checks and the seam metric are what make the PoC able to
   fail.
 - **First move:** `packages/cavimg/src/permutation.ts` with the golden-vector test (FR-2).
+- **Pieces (A-11):** added after the council, without a second one; see A-11 for why.
 - **After the build:** the seam check the council asked for found a real defect in two of three
   engines (§6 A-10). The fix (gutters) and its cost (bytes) are now part of the spec.

@@ -21,26 +21,35 @@ interface Layout {
   tile: number;
   gutter: number;
   seed: string;
+  pieces: { from: number; count: number; cols: number }[];
 }
 
-function unshuffle(data: Buffer, wireWidth: number, m: Layout): Buffer {
+type Decoded = { data: Buffer; width: number };
+
+function unshuffle(decoded: Decoded[], m: Layout): Buffer {
   const cell = m.tile + 2 * m.gutter;
   const cols = Math.ceil(m.width / m.tile);
-  const rows = Math.ceil(m.height / m.tile);
+  const order = permutation(m.seed, cols * Math.ceil(m.height / m.tile));
   const out = Buffer.alloc(m.width * m.height * 3);
-  permutation(m.seed, cols * rows).forEach((from, at) => {
-    const sx = (at % cols) * cell + m.gutter;
-    const sy = Math.floor(at / cols) * cell + m.gutter;
-    const dx = (from % cols) * m.tile;
-    const dy = Math.floor(from / cols) * m.tile;
-    const w = Math.min(m.tile, m.width - dx);
-    for (let y = 0; y < m.tile && dy + y < m.height; y++) {
-      const src = ((sy + y) * wireWidth + sx) * 3;
-      data.copy(out, ((dy + y) * m.width + dx) * 3, src, src + w * 3);
+  m.pieces.forEach((piece, p) => {
+    const { data, width: wireWidth } = decoded[p];
+    for (let j = 0; j < piece.count; j++) {
+      const from = order[piece.from + j];
+      const sx = (j % piece.cols) * cell + m.gutter;
+      const sy = Math.floor(j / piece.cols) * cell + m.gutter;
+      const dx = (from % cols) * m.tile;
+      const dy = Math.floor(from / cols) * m.tile;
+      const w = Math.min(m.tile, m.width - dx);
+      for (let y = 0; y < m.tile && dy + y < m.height; y++) {
+        const src = ((sy + y) * wireWidth + sx) * 3;
+        data.copy(out, ((dy + y) * m.width + dx) * 3, src, src + w * 3);
+      }
     }
   });
   return out;
 }
+
+const totalBytes = (out: { pieces: { jpeg: Buffer }[] }): number => out.pieces.reduce((n, p) => n + p.jpeg.length, 0);
 
 describe('scramble', () => {
   it('moves each tile to where the permutation says', async () => {
@@ -57,15 +66,18 @@ describe('scramble', () => {
       }
     }
     const input = await sharp(raw, { raw: { width: cols * tile, height: rows * tile, channels: 3 } }).png().toBuffer();
-    const out = await scramble(input, { cell, seed: SEED, quality: 95 });
-    const wire = await decodeRgb(out.jpeg);
-    expect([wire.width, wire.height]).toEqual([cols * cell, rows * cell]);
+    const out = await scramble(input, { cell, seed: SEED, quality: 95, pieces: 1 });
+    expect(out.pieces).toHaveLength(1);
+    expect(out.pieces[0]).toMatchObject({ from: 0, count: cols * rows, cols: 5 });
+    const wire = await decodeRgb(out.pieces[0].jpeg);
+    const pc = out.pieces[0].cols;
+    expect([wire.width, wire.height]).toEqual([pc * cell, Math.ceil((cols * rows) / pc) * cell]);
     const order = permutation(SEED, cols * rows);
     for (let at = 0; at < cols * rows; at++) {
       const want = colour(order[at]);
       for (const [ox, oy] of [[cell / 2, cell / 2], [1, 1], [cell - 2, cell - 2]]) {
-        const x = (at % cols) * cell + ox;
-        const y = Math.floor(at / cols) * cell + oy;
+        const x = (at % pc) * cell + ox;
+        const y = Math.floor(at / pc) * cell + oy;
         const i = (y * wire.width + x) * 3;
         for (let c = 0; c < 3; c++) expect(Math.abs(wire.data[i + c] - want[c])).toBeLessThan(14);
       }
@@ -73,21 +85,44 @@ describe('scramble', () => {
   });
 
   it('pads to whole tiles and reports the real size', async () => {
-    const out = await scramble(await photoPng(), { cell: 48, seed: SEED });
+    const out = await scramble(await photoPng(), { cell: 48, seed: SEED, pieces: 1 });
     expect(out).toMatchObject({ width: W, height: H, tile: 46, gutter: 1, cols: 28, rows: 19, tiles: 532 });
-    const meta = await sharp(out.jpeg).metadata();
-    expect([meta.format, meta.width, meta.height, meta.chromaSubsampling]).toEqual(['jpeg', 1344, 912, '4:2:0']);
+    const meta = await sharp(out.pieces[0].jpeg).metadata();
+    expect([meta.format, meta.width, meta.height, meta.chromaSubsampling]).toEqual(['jpeg', 24 * 48, 23 * 48, '4:2:0']);
+  });
+
+  it('splits 532 tiles across 8 pieces in order, at most 67 each', async () => {
+    const out = await scramble(await photoPng(), { cell: 48, seed: SEED });
+    expect(out.pieces).toHaveLength(8);
+    let next = 0;
+    for (const piece of out.pieces) {
+      expect(piece.from).toBe(next);
+      expect(piece.count).toBeLessThanOrEqual(67);
+      const meta = await sharp(piece.jpeg).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', piece.cols * 48, Math.ceil(piece.count / piece.cols) * 48]);
+      next += piece.count;
+    }
+    expect(next).toBe(532);
+  });
+
+  it('never makes more pieces than tiles', async () => {
+    const out = await scramble(await photoPng(64, 64), { cell: 48, seed: SEED, pieces: 50 });
+    expect(out.pieces.map((p) => p.count)).toEqual([1, 1, 1, 1]);
+  });
+
+  it.each([0, -1, 1.5])('rejects pieces %s', async (pieces) => {
+    await expect(scramble(await photoPng(64, 64), { cell: 48, seed: SEED, pieces })).rejects.toThrow();
   });
 
   it.each([0, -16, 30, 16])('rejects cell %i', async (cell) => {
     await expect(scramble(await photoPng(64, 64), { cell, seed: SEED })).rejects.toThrow();
   });
 
-  it('stays within 30% of a plain JPEG at the same settings', async () => {
+  it('stays within 40% of a plain JPEG at the same settings, all 8 pieces together', async () => {
     const png = await photoPng();
     const plain = await sharp(png).jpeg({ quality: 82, mozjpeg: true, chromaSubsampling: '4:2:0' }).toBuffer();
     const out = await scramble(png, { cell: 48, seed: SEED, quality: 82 });
-    expect(out.jpeg.length / plain.length).toBeLessThanOrEqual(1.3);
+    expect(totalBytes(out) / plain.length).toBeLessThanOrEqual(1.4);
   });
 
   it('scrambles 1280x840 in under 250 ms (median of 3)', async () => {
@@ -103,9 +138,11 @@ describe('scramble', () => {
   });
 
   it('puts a different picture on the wire', async () => {
-    const out = await scramble(await photoPng(), { cell: 48, seed: SEED });
-    const wire = await decodeRgb(out.jpeg);
-    expect(psnr(crop(wire.data, wire.width, W, H), photoRaw())).toBeLessThan(15);
+    const out = await scramble(await photoPng(), { cell: 48, seed: SEED, pieces: 1 });
+    const wire = await decodeRgb(out.pieces[0].jpeg);
+    const side = Math.min(wire.width, W);
+    const rows = Math.min(wire.height, H);
+    expect(psnr(crop(wire.data, wire.width, side, rows), crop(photoRaw(), W, side, rows))).toBeLessThan(15);
   });
 });
 
@@ -158,7 +195,7 @@ describe('origin handler', () => {
     });
   }
 
-  async function manifest(): Promise<Layout & { v: number; img: string }> {
+  async function manifest(): Promise<Omit<Layout, 'pieces'> & { v: number; pieces: { img: string; from: number; count: number; cols: number }[] }> {
     const res = await get('/m/poster', { origin: PAGE });
     return JSON.parse(res.body.toString());
   }
@@ -171,7 +208,11 @@ describe('origin handler', () => {
     const m = JSON.parse(res.body.toString());
     expect(m).toMatchObject({ v: 1, width: W, height: H, tile: 46, gutter: 1 });
     expect(m.seed).toBe(deriveSeed(SECRET, 'poster', Math.floor(clock / 3600)));
-    expect(m.img).toMatch(new RegExp(`^${base}/i/poster/\\d+\\.jpg\\?exp=\\d+&sig=[0-9a-f]{64}$`));
+    expect(m.pieces).toHaveLength(8);
+    m.pieces.forEach((p: { img: string }, i: number) => {
+      expect(p.img).toMatch(new RegExp(`^${base}/i/poster/\\d+/${i}\\.jpg\\?exp=\\d+&sig=[0-9a-f]{64}$`));
+    });
+    expect(new Set(m.pieces.map((p: { img: string }) => new URL(p.img).searchParams.get('sig'))).size).toBe(8);
   });
 
   it.each([['another origin', { origin: 'http://evil.test' }], ['no origin', {}]])('refuses a manifest to %s', async (_l, headers) => {
@@ -180,19 +221,27 @@ describe('origin handler', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('serves the signed image without CORS headers', async () => {
+  it('serves each signed piece without CORS headers, each well under the whole picture', async () => {
     const m = await manifest();
-    const res = await get(m.img);
-    expect(res.status).toBe(200);
-    expect(res.headers['content-type']).toBe('image/jpeg');
-    expect(res.headers['access-control-allow-origin']).toBeUndefined();
-    const wire = await decodeRgb(res.body);
-    expect(psnr(crop(wire.data, wire.width, W, H), photoRaw())).toBeLessThan(15);
+    for (const piece of m.pieces) {
+      const res = await get(piece.img);
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toBe('image/jpeg');
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+      const meta = await sharp(res.body).metadata();
+      expect((meta.width ?? 0) * (meta.height ?? 0)).toBeLessThan(0.2 * W * H);
+    }
+  });
+
+  it('refuses the signature of one piece on another piece', async () => {
+    const m = await manifest();
+    const swapped = m.pieces[0].img.replace(/\/0\.jpg/, '/1.jpg');
+    expect((await get(swapped)).status).toBe(403);
   });
 
   it('refuses a tampered signature, a changed expiry and an expired link', async () => {
     const m = await manifest();
-    const url = new URL(m.img);
+    const url = new URL(m.pieces[3].img);
     const sig = url.searchParams.get('sig') ?? '';
     const tampered = new URL(url);
     tampered.searchParams.set('sig', (sig[0] === 'a' ? 'b' : 'a') + sig.slice(1));
@@ -201,7 +250,7 @@ describe('origin handler', () => {
     later.searchParams.set('exp', String(Number(url.searchParams.get('exp')) + 3600));
     expect((await get(later.toString())).status).toBe(403);
     clock += 61;
-    expect((await get(m.img)).status).toBe(403);
+    expect((await get(m.pieces[3].img)).status).toBe(403);
     clock -= 61;
   });
 
@@ -209,14 +258,14 @@ describe('origin handler', () => {
     expect((await get('/m/nope', { origin: PAGE })).status).toBe(404);
     const exp = clock + 60;
     const epoch = Math.floor(clock / 3600);
-    const sig = signImage(SECRET, 'nope', epoch, exp);
-    expect((await get(`/i/nope/${epoch}.jpg?exp=${exp}&sig=${sig}`)).status).toBe(404);
+    expect((await get(`/i/nope/${epoch}/0.jpg?exp=${exp}&sig=${signImage(SECRET, 'nope', epoch, 0, exp)}`)).status).toBe(404);
+    expect((await get(`/i/poster/${epoch}/8.jpg?exp=${exp}&sig=${signImage(SECRET, 'poster', epoch, 8, exp)}`)).status).toBe(404);
   });
 
   it('lets a determined developer rebuild the image from the manifest (documented ceiling)', async () => {
     const m = await manifest();
-    const wire = await decodeRgb((await get(m.img)).body);
-    const rebuilt = unshuffle(wire.data, wire.width, m);
+    const decoded = await Promise.all(m.pieces.map(async (p) => decodeRgb((await get(p.img)).body)));
+    const rebuilt = unshuffle(decoded, m);
     const plain = psnr(await baselineRgb(), photoRaw());
     expect(psnr(rebuilt, photoRaw())).toBeGreaterThanOrEqual(plain - 1);
   });

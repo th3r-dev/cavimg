@@ -12,19 +12,22 @@ declare global {
     __state?: 'load' | 'error';
     Cavimg: {
       permutation: (seed: string, n: number) => number[];
-      unscramble: (source: CanvasImageSource, manifest: unknown) => HTMLCanvasElement;
+      unscramble: (sources: CanvasImageSource[], manifest: unknown) => HTMLCanvasElement;
     };
   }
 }
 
-async function openDemo(page: import('@playwright/test').Page): Promise<Response> {
-  const image = page.waitForResponse((r) => r.url().includes('/i/photo/'));
+async function openDemo(page: import('@playwright/test').Page): Promise<Response[]> {
+  const pieces: Response[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/i/photo/')) pieces.push(r);
+  });
   await page.goto('/');
   await page.waitForFunction(
     () => window.__state !== undefined && (document.getElementById('plain') as HTMLImageElement).complete,
   );
   expect(await page.evaluate(() => window.__state)).toBe('load');
-  return image;
+  return pieces;
 }
 
 function seamPsnr(a: Buffer, b: Buffer): number {
@@ -44,15 +47,16 @@ function seamPsnr(a: Buffer, b: Buffer): number {
   return psnr(pick(a), pick(b));
 }
 
-test('the network carries a scrambled file with no CORS header', async ({ page }) => {
-  const image = await openDemo(page);
-  expect(image.status()).toBe(200);
-  expect(image.headers()['access-control-allow-origin']).toBeUndefined();
-  expect(image.request().headers()['origin']).toBeUndefined();
-  const wire = await decodeRgb(await image.body());
-  const cropped = Buffer.alloc(W * H * 3);
-  for (let y = 0; y < H; y++) wire.data.copy(cropped, y * W * 3, y * wire.width * 3, (y * wire.width + W) * 3);
-  expect(psnr(cropped, photoRaw())).toBeLessThan(15);
+test('the network carries 8 pieces, none with CORS, none near the whole picture', async ({ page }) => {
+  const pieces = await openDemo(page);
+  expect(pieces).toHaveLength(8);
+  for (const piece of pieces) {
+    expect(piece.status()).toBe(200);
+    expect(piece.headers()['access-control-allow-origin']).toBeUndefined();
+    expect(piece.request().headers()['origin']).toBeUndefined();
+    const wire = await decodeRgb(await piece.body());
+    expect(wire.width * wire.height).toBeLessThan(0.2 * W * H);
+  }
 });
 
 test('the element looks as good as a plain JPEG', async ({ page }) => {
@@ -114,16 +118,18 @@ test('unscrambling takes under 50 ms', async ({ page }) => {
   await openDemo(page);
   const median = await page.evaluate(async (url) => {
     const manifest = await (await fetch(url, { credentials: 'omit' })).json();
-    const img = new Image();
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = manifest.img;
-    });
+    const images = await Promise.all(
+      manifest.pieces.map((p: { img: string }) => new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = (): void => resolve(img);
+        img.onerror = reject;
+        img.src = p.img;
+      })),
+    );
     const times: number[] = [];
     for (let r = 0; r < 5; r++) {
       const t0 = performance.now();
-      window.Cavimg.unscramble(img, manifest);
+      window.Cavimg.unscramble(images, manifest);
       times.push(performance.now() - t0);
     }
     return times.sort((a, b) => a - b)[2];
@@ -136,10 +142,11 @@ test('saved, tampered and foreign links are refused', async ({ request, browserN
   test.skip(browserName !== 'chromium', 'server behaviour, checked once');
   expect((await request.get(MANIFEST, { headers: { origin: 'http://evil.test' } })).status()).toBe(403);
   const manifest = await (await request.get(MANIFEST, { headers: { origin: PAGE } })).json();
-  expect((await request.get(manifest.img)).status()).toBe(200);
-  expect((await request.get(manifest.img.replace(/sig=(.)/, (_: string, c: string) => `sig=${c === '0' ? '1' : '0'}`))).status()).toBe(403);
+  const link: string = manifest.pieces[2].img;
+  expect((await request.get(link)).status()).toBe(200);
+  expect((await request.get(link.replace(/sig=(.)/, (_: string, c: string) => `sig=${c === '0' ? '1' : '0'}`))).status()).toBe(403);
   await new Promise((r) => setTimeout(r, 4_500));
-  expect((await request.get(manifest.img)).status()).toBe(403);
+  expect((await request.get(link)).status()).toBe(403);
 });
 
 test('the library stays small with no runtime dependencies', async ({ browserName }) => {

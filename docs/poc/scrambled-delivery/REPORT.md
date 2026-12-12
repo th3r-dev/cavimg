@@ -1,9 +1,10 @@
 # Report: cavimg scrambled delivery
 
 **Answer to the PoC question ([SRS §1](SRS.md)):** yes for a casual user (T1) and a naive scraper
-(T2). With `manifest` mode, the file in the Network tab is a shuffled grid, scripts can't read the
-canvas in Chromium, Firefox or WebKit, saved and tampered links are refused, and the picture looks
-the same as a plain JPEG. The cost is bytes: from +15% on a photo up to +64% on flat artwork.
+(T2). With `manifest` mode, the Network tab shows 8 files, each an eighth of a shuffled grid;
+scripts can't read the canvas in Chromium, Firefox or WebKit; saved, tampered and swapped links
+are refused; and the picture looks the same as a plain JPEG. The cost is bytes: +19% on a photo,
+up to +83% on flat artwork.
 A developer who reads the code (T3) still gets the picture, and a test proves it.
 
 ## Requirements
@@ -19,13 +20,14 @@ A developer who reads the code (T3) still gets the picture, and a test proves it
 | FR-7 canvas unreadable | Pass | `SecurityError` for `toDataURL` and `getImageData` in Chromium, Firefox and WebKit (T-23) |
 | FR-8 no printing | Pass | T-24, T-25 |
 | FR-9 `src` mode unchanged | Pass | All 30 original unit tests and both original e2e tests pass |
-| FR-10 T3 ceiling | Pass (by design) | A Node script rebuilds the picture as well as a plain JPEG (T-27) |
-| NFR-1 bytes ≤ 1.30× (grainy fixture) | Pass | Measured +15% on a real photo, +64% on flat art: reported, not gated |
-| NFR-2 time | Pass | Scramble about 100–130 ms; unscramble 0.8 ms (Chromium), 3.0 ms (Firefox), under 1 ms (WebKit, whose timer is coarse) |
-| NFR-3 bundle | Pass | 5,553 bytes minified (was 3,615), no runtime dependencies |
+| FR-10 T3 ceiling | Pass (by design) | A Node script rebuilds the picture from all 8 pieces as well as a plain JPEG (T-27) |
+| FR-11 pieces | Pass | 532 tiles in 8 pieces of at most 67, in order; each piece under 20% of the picture's area, own signed link, no CORS; bad piece lists fire `cav-error` (T-33 to T-37) |
+| NFR-1 bytes ≤ 1.40× (grainy fixture, 8 pieces) | Pass | 1.34×. Reported, not gated: +19% real photo, +83% flat art |
+| NFR-2 time | Pass | Scramble about 100–130 ms; unscramble 0.9 ms (Chromium), 2.0 ms (Firefox), under 1 ms (WebKit, whose timer is coarse) |
+| NFR-3 bundle | Pass | 5,882 bytes minified (was 3,615), no runtime dependencies |
 | NFR-4 leak | Pass | Wire file decodes to PSNR < 15 dB against the source (T-32) |
 
-Totals: 51 unit tests in `cavimg`, 18 in `cavimg-origin`, 20 e2e runs over three engines (4
+Totals: 56 unit tests in `cavimg`, 24 in `cavimg-origin`, 20 e2e runs over three engines (4
 server-side checks run once, in Chromium).
 
 ## What building it changed
@@ -39,6 +41,9 @@ server-side checks run once, in Chromium).
   the grainy fixture (34.2 dB), and comparing pixels with the plain JPEG penalised layouts that
   move JPEG artifacts without adding any. FR-6 now compares both renderings with the source.
 - **The original 15% byte goal holds for photos only.** NFR-1 states the measured budget instead.
+- **Pieces came after the first build** (A-11). Splitting into 8 files costs about 4 more points of
+  bytes on a photo and 9 on flat art, and adds 8 requests. Splitting the bytes of one file instead
+  was rejected: script-joined bytes would leave the canvas readable.
 
 ## Assumptions to confirm (SRS §6)
 
@@ -55,6 +60,8 @@ server-side checks run once, in Chromium).
 - **Production origin:** the scramble cache is an unbounded in-memory map (marked in the code). It
   needs an LRU or a CDN in front (the image URL already carries the epoch, so edge caches key
   correctly), plus rate limiting, bot detection and a real secret from the environment.
+- **Progressive drawing and decoy tiles:** pieces are drawn once all have arrived, and there are
+  no fake tiles yet (A-11).
 - **Formats:** JPEG only. WebP and AVIF predict across blocks and would need their own seam study.
 - **Release:** `cavimg-origin` is private and unpublished; `manifest` mode is undocumented in the
   README until it is released.

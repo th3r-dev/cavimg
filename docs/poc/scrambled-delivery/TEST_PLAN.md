@@ -44,3 +44,8 @@ tests are real files; this page is the index.
 | T-30 | NFR-2 | `unscramble` in the browser, median of 5 | e2e | < 50 ms |
 | T-31 | NFR-3 | `packages/cavimg/dist/index.js` size and `dependencies` | e2e | < 6,144 bytes, no runtime dependencies |
 | T-32 | NFR-4 | Image response bytes decoded vs source | unit + e2e | PSNR < 15 dB |
+| T-33 | FR-11 | 532 tiles in 8 pieces | unit | Pieces cover 0…531 in order, each ≤ 67 tiles, each its own JPEG and signed link |
+| T-34 | FR-11 | Manifest pieces with a gap, an overlap, or the wrong total | unit | `cav-error` |
+| T-35 | FR-11 | Element with two pieces | unit | Each tile drawn from its own piece and cell |
+| T-36 | FR-11 | Demo page in three engines | e2e | 8 image responses, none with CORS, none holding more than its share of tiles |
+| T-37 | FR-11 | One piece's link tampered or reused after expiry | unit + e2e | 403 |
