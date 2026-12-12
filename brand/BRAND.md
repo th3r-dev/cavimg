@@ -20,6 +20,7 @@ The self-test fails if any text color drops below 4.5:1 contrast on either backg
 | [`mark.svg`](mark.svg) | Favicon, avatar, app icon. Mint tiles on night, 64 px grid. |
 | [`wordmark-dark.svg`](wordmark-dark.svg) | Mark plus "cavimg" on dark backgrounds. |
 | [`wordmark-light.svg`](wordmark-light.svg) | Mark plus "cavimg" on light backgrounds. |
+| [`social-preview.svg`](social-preview.svg) | 1280×640 link card for GitHub, X, Slack and Discord. Upload [`social-preview.png`](social-preview.png) under the repo's Settings → Social preview. |
 
 - The name is always lowercase, set in the monospace stack: it's a package name.
 - The mark keeps its night square on any background. Don't recolor the tiles or straighten

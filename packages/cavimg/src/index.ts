@@ -12,7 +12,7 @@ export { permutation } from './permutation';
 export { unscramble, loadScrambled, type ScrambleManifest, type ScramblePiece } from './scrambled';
 export type { FitMode, FitRect } from './types';
 
-export const VERSION = '1.0.0';
+export const VERSION: string = __CAVIMG_VERSION__;
 
 /** Register the <cav-img> element. Idempotent and safe on the server (no-ops when customElements is absent). */
 export function defineCavImg(tag = 'cav-img'): void {
