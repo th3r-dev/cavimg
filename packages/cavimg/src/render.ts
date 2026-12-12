@@ -1,9 +1,11 @@
 import { computeFit } from './fit';
 import type { FitMode } from './types';
 
+export type DrawSource = ImageBitmap | HTMLCanvasElement;
+
 export interface DrawParams {
   canvas: HTMLCanvasElement;
-  bitmap: ImageBitmap;
+  bitmap: DrawSource;
   fit?: FitMode;
   dpr?: number;
 }

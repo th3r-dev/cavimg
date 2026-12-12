@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./permutation": {
+      "types": "./dist/permutation.d.ts",
+      "import": "./dist/permutation.js"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/index.global.js",
