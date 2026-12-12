@@ -73,12 +73,20 @@ jobs:
           git push origin "refs/tags/${tag}"
 
           echo "::notice::Created tag ${tag} at ${MERGE_SHA}"
+
+          release_args=(--verify-tag --title "cavimg ${version}" --generate-notes)
+          case "${version}" in
+            *-*) release_args+=(--prerelease --latest=false) ;;
+            *)   release_args+=(--latest) ;;
+          esac
+          gh release create "${tag}" "${release_args[@]}"
+
           gh workflow run cavimg-package.yaml --ref "${tag}" -f mode=publish
           {
             echo "### Tagged ${tag}"
             echo ""
             echo "Commit: \`${MERGE_SHA}\`"
             echo ""
-            echo "Started **cavimg-package** in \`publish\` mode on \`${tag}\`."
+            echo "Created the GitHub Release for \`${tag}\` and started **cavimg-package** in \`publish\` mode."
             echo "It waits for a reviewer to approve the \`cavimg-package-env\` deployment, then publishes to npm."
           } >> "$GITHUB_STEP_SUMMARY"
