@@ -70,7 +70,7 @@ def mark(size: int = 64, bg: str = "#0b1020", tile: str = "#9be8bf") -> str:
 
 def wordmark(theme: str) -> str:
     t = THEMES[theme]
-    inner = re.sub(r"^<svg[^>]*>|<title[^>]*>.*?</title>|</svg>\n$", "", mark(bg=THEMES["dark"]["bg"], tile=THEMES["dark"]["ok"]))
+    inner = re.sub(r"(?:^<svg[^>]*>)|(?:<title[^>]*>.*?</title>)|(?:</svg>\n$)", "", mark(bg=THEMES["dark"]["bg"], tile=THEMES["dark"]["ok"]))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 64" width="264" height="64" role="img" aria-labelledby="cavimg-wordmark-{theme}-title">'
         f'<title id="cavimg-wordmark-{theme}-title">cavimg</title>'

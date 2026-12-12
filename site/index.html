@@ -27,7 +27,7 @@ code,pre,kbd{font-family:var(--mono);font-size:.875rem}
 header.top{border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:16px}
 .mark{font:600 1.05rem var(--mono);text-decoration:none;display:flex;align-items:center;gap:8px;padding-block:12px}
-.mark svg{width:18px;height:18px}
+.mark svg{width:28px;height:28px}
 nav{display:flex;gap:20px}
 nav a{color:var(--muted);text-decoration:none;padding:12px 6px;min-width:44px;text-align:center}
 nav a:hover{color:var(--text)}
@@ -152,19 +152,19 @@ footer a{color:var(--muted);display:inline-block;padding:12px 4px;min-width:44px
       <figure>
         <div class="tag">&lt;img&gt;<span class="url" id="plain-url" data-tone="bad"><svg aria-hidden="true"><use href="#i-bad"/></svg><em>URL in page</em></span></div>
         <div class="frame" data-tone="bad"><img id="plain" src="art.png" alt="Geometric poster" width="640" height="420"><span class="pin" data-tone="bad" aria-hidden="true"><svg><use href="#i-bad"/></svg>src="art.png"</span></div>
-        <div class="state" id="plain-state" data-tone="idle" role="status" aria-live="polite">
+        <output class="state" id="plain-state" data-tone="idle" aria-live="polite">
           <svg class="i i-idle" aria-hidden="true"><use href="#i-idle"/></svg><svg class="i i-bad" aria-hidden="true"><use href="#i-bad"/></svg><svg class="i i-ok" aria-hidden="true"><use href="#i-ok"/></svg>
           <span>Waiting: right-click or drag</span>
-        </div>
+        </output>
         <pre class="dom" id="plain-dom" aria-label="Plain image markup"></pre>
       </figure>
       <figure>
         <div class="tag">&lt;cav-img&gt;<span class="url" id="cav-url" data-tone="idle"><svg aria-hidden="true"><use href="#i-idle"/></svg><em>Loading</em></span></div>
         <div class="frame" id="cav-frame" data-tone="idle"><cav-img id="cav" src="art.png" alt="Geometric poster"></cav-img><span class="pin" id="cav-pin" data-tone="idle" aria-hidden="true"><svg><use href="#i-idle"/></svg><em>loading</em></span></div>
-        <div class="state" id="cav-state" data-tone="idle" role="status" aria-live="polite">
+        <output class="state" id="cav-state" data-tone="idle" aria-live="polite">
           <svg class="i i-idle" aria-hidden="true"><use href="#i-idle"/></svg><svg class="i i-bad" aria-hidden="true"><use href="#i-bad"/></svg><svg class="i i-ok" aria-hidden="true"><use href="#i-ok"/></svg>
           <span>Waiting: right-click or drag</span>
-        </div>
+        </output>
         <pre class="dom" id="cav-dom" aria-label="cav-img markup"></pre>
       </figure>
     </div>
@@ -271,7 +271,7 @@ const THREATS = [
 ];
 const LABEL = { ok: 'Blocks', mid: 'Slows down', bad: 'Can’t stop' };
 const ICON = { ok: 'i-ok', mid: 'i-mid', bad: 'i-no' };
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 document.getElementById('threats').innerHTML = THREATS.map(([what, v, why]) =>
   `<tr><td>${esc(what)}</td><td><span class="verdict v-${v}"><svg aria-hidden="true"><use href="#${ICON[v]}"/></svg>${LABEL[v]}</span></td><td>${esc(why)}</td></tr>`
 ).join('');
