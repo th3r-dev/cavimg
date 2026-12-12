@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cavimg: draw images to canvas so they're harder to save</title>
+<meta name="description" content="A web component that draws an image to a canvas: no right-click save, no drag-out, no URL in the inspector. Casual deterrence only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"%3E%3Crect width="64" height="64" rx="14" fill="%230b1020"/%3E%3Crect x="12" y="16" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="26" y="16" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="12" y="30" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="26" y="30" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="40" y="30" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="12" y="44" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="26" y="44" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="40" y="44" width="11" height="11" rx="2" fill="%239be8bf"/%3E%3Crect x="44" y="8" width="11" height="11" rx="2" fill="%239be8bf" transform="rotate%2812 49.5 13.5%29"/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b1020;--panel:#141b30;--line:#263149;--text:#e7ecf5;--muted:#9aa6bf;
+  --ok-fg:#9be8bf;--ok-bg:#0f2e1e;--ok-line:#1f6b45;
+  --bad-fg:#ffb4c0;--bad-bg:#3a1220;--bad-line:#7a2233;
+  --mid-fg:#f3d18a;--mid-bg:#2e2410;--mid-line:#6b5220;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:6px;--gap:24px;--section:clamp(72px,10vw,120px);
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-text-size-adjust:100%}
+body{margin:0}
+a{color:var(--text);text-underline-offset:3px}
+a:hover{color:var(--ok-fg)}
+:focus-visible{outline:2px solid var(--ok-fg);outline-offset:3px;border-radius:2px}
+code,pre,kbd{font-family:var(--mono);font-size:.875rem}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:24px}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:16px}
+.mark{font:600 1.05rem var(--mono);text-decoration:none;display:flex;align-items:center;gap:8px;padding-block:12px}
+.mark svg{width:28px;height:28px}
+nav{display:flex;gap:20px}
+nav a{color:var(--muted);text-decoration:none;padding:12px 6px;min-width:44px;text-align:center}
+nav a:hover{color:var(--text)}
+
+.hero{padding-block:48px 24px}
+h1{font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em;font-weight:650}
+.lede{color:var(--muted);margin:0;max-width:46ch;font-size:1.0625rem}
+.lede code{color:var(--text)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:32px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tag{font:600 .9375rem var(--mono);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.url{display:inline-flex;align-items:center;gap:6px;font:600 .8125rem var(--sans);color:var(--muted)}
+.url svg{width:14px;height:14px}
+.url em{font-style:normal}
+.url[data-tone=bad]{color:var(--bad-fg)}
+.url[data-tone=ok]{color:var(--ok-fg)}
+.frame{position:relative;aspect-ratio:640/420;border:2px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.pin{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:4px;font:600 .8125rem var(--mono);pointer-events:none;border:1px solid}
+.pin svg{width:14px;height:14px}
+.pin em{font-style:normal}
+.pin[data-tone=bad]{background:var(--bad-bg);color:var(--bad-fg);border-color:var(--bad-line)}
+.pin[data-tone=ok]{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-line)}
+.pin[data-tone=idle]{background:var(--panel);color:var(--muted);border-color:var(--line)}
+.frame[data-tone=bad]{border-color:var(--bad-line)}
+.frame[data-tone=ok]{border-color:var(--ok-fg)}
+.frame img,.frame cav-img{display:block;width:100%;height:100%}
+.state{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--muted);font-size:.9375rem}
+.state svg{flex:none;width:16px;height:16px}
+.state[data-tone=bad]{color:var(--bad-fg);background:var(--bad-bg);border-color:var(--bad-line)}
+.state[data-tone=ok]{color:var(--ok-fg);background:var(--ok-bg);border-color:var(--ok-line)}
+.state .i{display:none}
+.state[data-tone=idle] .i-idle,.state[data-tone=bad] .i-bad,.state[data-tone=ok] .i-ok{display:block}
+pre.dom{margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:#070b17;color:var(--muted);overflow-x:auto;white-space:pre;line-height:1.6;min-height:5.4em}
+pre.dom b{color:var(--text);font-weight:400}
+pre.dom mark{background:var(--bad-bg);color:var(--bad-fg);border-radius:3px;padding:0 2px}
+
+.install{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:24px}
+.cmd{display:flex;align-items:stretch;border:1px solid var(--ok-line);border-radius:var(--r);background:var(--ok-bg);overflow:hidden}
+.cmd code{padding:12px 16px;color:var(--text);font-size:1rem}
+.cmd button{font:600 .9375rem var(--sans);color:#06140d;background:var(--ok-fg);border:0;padding:0 18px;min-height:48px;min-width:88px;cursor:pointer}
+.cmd button:hover{background:#b9f1d3}
+.install p{margin:0;color:var(--muted);font-size:.9375rem}
+
+section{margin-top:72px;padding-top:64px;border-top:1px solid var(--line)}
+section:last-of-type{padding-bottom:var(--section)}
+h2{font-size:1.5rem;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px;max-width:60ch}
+.note{margin:12px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.cols>div{display:flex;flex-direction:column}
+.cols h3{font:600 .9375rem var(--mono);margin:0 0 8px;color:var(--ok-fg)}
+.cols pre{flex:1;margin:0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;line-height:1.6;color:var(--text)}
+.api-h{margin:40px 0 12px;font:600 .9375rem var(--mono)}
+.cols p{color:var(--muted);font-size:.875rem;margin:8px 0 0}
+
+table{width:100%;border-collapse:collapse;font-size:.9375rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em}
+td:first-child{white-space:nowrap}
+td code{color:var(--text)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.scroll table tr:last-child td{border-bottom:0}
+
+.verdict{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.verdict svg{width:12px;height:12px}
+td .verdict{min-width:108px}
+.v-ok{color:var(--ok-fg);background:var(--ok-bg);border-color:var(--ok-line)}
+.v-mid{color:var(--mid-fg);background:var(--mid-bg);border-color:var(--mid-line)}
+.v-bad{color:var(--bad-fg);background:var(--bad-bg);border-color:var(--bad-line)}
+.tally{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 16px;color:var(--muted);font-size:.9375rem}
+
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;padding-block:8px}
+footer a{color:var(--muted);display:inline-block;padding:12px 4px;min-width:44px;text-align:center}
+
+@media (max-width:760px){
+  .pair,.cols{grid-template-columns:1fr}
+  .hero{padding-block:32px 8px}
+  nav{gap:0}
+  .scroll{border:0}
+  .scroll thead{display:none}
+  .scroll tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .scroll td{display:block;padding:0;border:0;white-space:normal}
+  .scroll td:last-child{grid-column:1/-1;color:var(--muted)}
+  .api td:nth-child(2){color:var(--muted);text-align:right}
+}
+@media (prefers-reduced-motion:no-preference){.state{transition:background-color .15s,border-color .15s,color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-idle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 16 16"><path d="M8 2.2L14.6 13.6H1.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.4v3.3M8 11.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-mid" viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-no" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="22" height="22" rx="14" fill="#0b1020"/><rect x="12" y="16" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="26" y="16" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="12" y="30" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="26" y="30" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="40" y="30" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="12" y="44" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="26" y="44" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="40" y="44" width="11" height="11" rx="2" fill="#9be8bf"/><rect x="44" y="8" width="11" height="11" rx="2" fill="#9be8bf" transform="rotate(12 49.5 13.5)"/></svg>cavimg</a>
+    <nav aria-label="Project">
+      <a href="#use">Use</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/th3r-dev/cavimg">GitHub</a>
+      <a href="https://www.npmjs.com/package/cavimg">npm</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Right-click both images.</h1>
+    <p class="lede">Left: a plain <code>&lt;img&gt;</code>. Right: <code>&lt;cav-img&gt;</code>, a canvas with no URL in the page.</p>
+
+    <div class="install">
+      <div class="cmd"><code id="cmd">npm i cavimg</code><button type="button" id="copy">Copy</button></div>
+    </div>
+
+    <div class="pair">
+      <figure>
+        <div class="tag">&lt;img&gt;<span class="url" id="plain-url" data-tone="bad"><svg aria-hidden="true"><use href="#i-bad"/></svg><em>URL in page</em></span></div>
+        <div class="frame" data-tone="bad"><img id="plain" src="art.png" alt="Geometric poster" width="640" height="420"><span class="pin" data-tone="bad" aria-hidden="true"><svg><use href="#i-bad"/></svg>src="art.png"</span></div>
+        <output class="state" id="plain-state" data-tone="idle" aria-live="polite">
+          <svg class="i i-idle" aria-hidden="true"><use href="#i-idle"/></svg><svg class="i i-bad" aria-hidden="true"><use href="#i-bad"/></svg><svg class="i i-ok" aria-hidden="true"><use href="#i-ok"/></svg>
+          <span>Waiting: right-click or drag</span>
+        </output>
+        <pre class="dom" id="plain-dom" aria-label="Plain image markup"></pre>
+      </figure>
+      <figure>
+        <div class="tag">&lt;cav-img&gt;<span class="url" id="cav-url" data-tone="idle"><svg aria-hidden="true"><use href="#i-idle"/></svg><em>Loading</em></span></div>
+        <div class="frame" id="cav-frame" data-tone="idle"><cav-img id="cav" src="art.png" alt="Geometric poster"></cav-img><span class="pin" id="cav-pin" data-tone="idle" aria-hidden="true"><svg><use href="#i-idle"/></svg><em>loading</em></span></div>
+        <output class="state" id="cav-state" data-tone="idle" aria-live="polite">
+          <svg class="i i-idle" aria-hidden="true"><use href="#i-idle"/></svg><svg class="i i-bad" aria-hidden="true"><use href="#i-bad"/></svg><svg class="i i-ok" aria-hidden="true"><use href="#i-ok"/></svg>
+          <span>Waiting: right-click or drag</span>
+        </output>
+        <pre class="dom" id="cav-dom" aria-label="cav-img markup"></pre>
+      </figure>
+    </div>
+
+  </div>
+
+  <section id="use">
+    <div class="wrap">
+      <h2>Use</h2>
+      <p class="sub">Importing <code>cavimg</code> registers <code>&lt;cav-img&gt;</code> in any framework.</p>
+      <p class="sub">No bundler: <code>&lt;script src="https://cdn.jsdelivr.net/npm/cavimg"&gt;&lt;/script&gt;</code></p>
+      <div class="cols">
+        <div>
+          <h3>HTML / Vite</h3>
+<pre><code>import 'cavimg';
+
+&lt;cav-img src="/photo.jpg"
+  alt="Product shot"
+  fit="cover"&gt;&lt;/cav-img&gt;</code></pre>
+        </div>
+        <div>
+          <h3>Next.js</h3>
+<pre><code>'use client';
+useEffect(() =&gt; {
+  import('cavimg')
+    .then(m =&gt; m.defineCavImg());
+}, []);</code></pre>
+          <p>Custom elements are client-only.</p>
+        </div>
+        <div>
+          <h3>Angular</h3>
+<pre><code>import { defineCavImg }
+  from 'cavimg';
+defineCavImg();
+
+schemas: [CUSTOM_ELEMENTS_SCHEMA]</code></pre>
+        </div>
+      </div>
+
+      <h3 class="api-h">API</h3>
+      <div class="scroll api">
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>src</code></td><td>attribute, property</td><td>Image URL; removed from the DOM after load.</td></tr>
+            <tr><td><code>fit</code></td><td>attribute, property</td><td><code>contain</code> (default), <code>cover</code> or <code>fill</code>.</td></tr>
+            <tr><td><code>alt</code></td><td>attribute</td><td>Becomes <code>aria-label</code>; the element has <code>role="img"</code>.</td></tr>
+            <tr><td><code>load(url)</code></td><td>method</td><td>Load a new image.</td></tr>
+            <tr><td><code>cav-load</code>, <code>cav-error</code></td><td>events</td><td>Drawn, or failed to load.</td></tr>
+            <tr><td><code>renderToCanvas(canvas, url, {fit})</code></td><td>function</td><td>Draw into a canvas you own.</td></tr>
+            <tr><td><code>defineCavImg(tag?)</code></td><td>function</td><td>Register the element; SSR-safe.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub note">Images on other hosts need CORS headers, or they fire <code>cav-error</code>.</p>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <h2>Limits</h2>
+      <p class="sub">Casual deterrence only. The browser still downloads the file, so anyone with DevTools can get it. Don't use this for images that must stay private.</p>
+      <p class="tally">
+        <span class="verdict v-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Blocks</span>
+        <span class="verdict v-mid"><svg aria-hidden="true"><use href="#i-mid"/></svg>Slows down</span>
+        <span class="verdict v-bad"><svg aria-hidden="true"><use href="#i-no"/></svg>Can't stop</span>
+      </p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Way to copy</th><th scope="col">cavimg</th><th scope="col">Why</th></tr></thead>
+          <tbody id="threats"></tbody>
+        </table>
+      </div>
+      <p class="sub note">Full notes: <a href="https://github.com/th3r-dev/cavimg/blob/main/docs/threat-matrix.md">threat matrix</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MIT © th33raphat</span>
+    <span><a href="https://github.com/th3r-dev/cavimg">GitHub</a> · <a href="https://www.npmjs.com/package/cavimg">npm</a> · <a href="https://github.com/th3r-dev/cavimg/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script src="cavimg.js"></script>
+<script>
+const THREATS = [
+  ['Right-click, Save image as', 'ok', 'No <img> to save; the menu is cancelled on the canvas.'],
+  ['Drag to desktop', 'ok', 'The canvas is not draggable.'],
+  ['URL in the Elements panel', 'ok', 'The src attribute is removed after load.'],
+  ['Copy image', 'ok', 'Same as right-click: no menu, no <img>.'],
+  ['Screen readers', 'ok', 'Exposed as role="img" with a label, no pixels.'],
+  ['CSS background sniffing', 'ok', 'No background-image is used.'],
+  ['View source, Save page as', 'mid', 'Not in the served HTML, but fetched at runtime.'],
+  ['Print, Save as PDF', 'mid', 'The canvas prints.'],
+  ['Image-downloader extensions', 'mid', 'Ones that scan <img> miss it; others don’t.'],
+  ['JavaScript off', 'mid', 'Nothing renders at all.'],
+  ['Network tab', 'bad', 'The browser has to download the file.'],
+  ['canvas.toDataURL()', 'bad', 'The canvas is CORS-clean, so scripts can read it.'],
+  ['getImageData()', 'bad', 'Same: pixels are readable.'],
+  ['Screenshots, screen recording', 'bad', 'Outside the page.'],
+  ['Headless scraping', 'bad', 'A headless browser does all of the above.'],
+];
+const LABEL = { ok: 'Blocks', mid: 'Slows down', bad: 'Can’t stop' };
+const ICON = { ok: 'i-ok', mid: 'i-mid', bad: 'i-no' };
+const esc = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+document.getElementById('threats').innerHTML = THREATS.map(([what, v, why]) =>
+  `<tr><td>${esc(what)}</td><td><span class="verdict v-${v}"><svg aria-hidden="true"><use href="#${ICON[v]}"/></svg>${LABEL[v]}</span></td><td>${esc(why)}</td></tr>`
+).join('');
+
+function setState(id, tone, text) {
+  const el = document.getElementById(id);
+  el.dataset.tone = tone;
+  el.querySelector('span').textContent = text;
+}
+
+const plain = document.getElementById('plain');
+const cav = document.getElementById('cav');
+
+plain.addEventListener('contextmenu', () => setState('plain-state', 'bad', 'Menu opened: Save image as is one click away'));
+plain.addEventListener('dragstart', () => setState('plain-state', 'bad', 'Dragged out: the file goes with it'));
+cav.addEventListener('contextmenu', e => {
+  if (e.defaultPrevented) setState('cav-state', 'ok', 'Menu blocked');
+});
+cav.addEventListener('dragstart', e => {
+  if (e.defaultPrevented) setState('cav-state', 'ok', 'Drag blocked');
+});
+
+function attrs(el) {
+  return [...el.attributes].filter(a => a.name !== 'id' && a.name !== 'style').map(a => {
+    const html = `${a.name}="${esc(a.value)}"`;
+    return a.name === 'src' ? `<mark>${html}</mark>` : html;
+  });
+}
+function showDom() {
+  document.getElementById('plain-dom').innerHTML =
+    `<b>&lt;img</b> ${attrs(plain).join('\n     ')}<b>&gt;</b>`;
+  const canvas = cav.shadowRoot && cav.shadowRoot.querySelector('canvas');
+  const inner = canvas ? `\n  #shadow-root (open)\n    <b>&lt;canvas</b> draggable="false"<b>&gt;</b>` : '';
+  document.getElementById('cav-dom').innerHTML =
+    `<b>&lt;cav-img</b> ${attrs(cav).join('\n         ')}<b>&gt;</b>${inner}`;
+}
+showDom();
+cav.addEventListener('cav-load', () => {
+  showDom();
+  const hidden = !cav.hasAttribute('src');
+  const url = document.getElementById('cav-url');
+  url.dataset.tone = hidden ? 'ok' : 'bad';
+  url.querySelector('use').setAttribute('href', hidden ? '#i-ok' : '#i-bad');
+  url.querySelector('em').textContent = hidden ? 'URL hidden' : 'URL in page';
+  document.getElementById('cav-frame').dataset.tone = hidden ? 'ok' : 'bad';
+  const pin = document.getElementById('cav-pin');
+  pin.dataset.tone = hidden ? 'ok' : 'bad';
+  pin.querySelector('use').setAttribute('href', hidden ? '#i-ok' : '#i-bad');
+  pin.querySelector('em').textContent = hidden ? 'no src' : 'src still set';
+});
+cav.addEventListener('cav-error', () => setState('cav-state', 'bad', 'Image failed to load'));
+
+document.getElementById('copy').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(document.getElementById('cmd').textContent);
+    btn.textContent = 'Copied';
+  } catch {
+    btn.textContent = 'Select it';
+  }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+});
+</script>
+</body>
+</html>

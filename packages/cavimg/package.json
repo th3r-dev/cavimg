@@ -52,12 +52,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheeraphatStudent/cavimg.git"
+    "url": "git+https://github.com/th3r-dev/cavimg.git"
   },
   "bugs": {
-    "url": "https://github.com/TheeraphatStudent/cavimg/issues"
+    "url": "https://github.com/th3r-dev/cavimg/issues"
   },
-  "homepage": "https://github.com/TheeraphatStudent/cavimg#readme",
+  "homepage": "https://github.com/th3r-dev/cavimg#readme",
   "devDependencies": {
     "happy-dom": "^20.11.1",
     "tsup": "^8.5.1",

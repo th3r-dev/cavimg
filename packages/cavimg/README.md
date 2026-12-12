@@ -1,45 +1,58 @@
-# cavimg
+<h1><img src="https://raw.githubusercontent.com/th3r-dev/cavimg/main/brand/wordmark-light.svg" alt="cavimg" width="264" height="64"></h1>
 
-Render an image to a `<canvas>` so it is harder to **casually** copy — no `<img>` to
-right-click-save, no drag-to-desktop, and the image URL kept out of the DOM
-inspector. Framework-agnostic Web Component (`<cav-img>`). **Casual deterrence only.**
+`<cav-img>` draws an image to a `<canvas>`. The image can't be saved with a right-click or
+dragged to the desktop, and its URL doesn't show in the DOM inspector. It works in any
+framework and has no runtime dependencies.
 
-![cavimg — a plain <img> can be saved and dragged; a <cav-img> can't](https://raw.githubusercontent.com/TheeraphatStudent/cavimg/main/images/showcase.gif)
+It stops casual copying only. The browser still downloads the file, so anyone with DevTools
+can get it.
 
-**A plain `<img>` exposes its URL in DevTools; `<cav-img>` shows only a canvas with no `src`:**
+**[Try it in your browser](https://th3r-dev.github.io/cavimg/)**
 
-| Plain `<img>` — URL exposed | `<cav-img>` — URL hidden |
-|:---:|:---:|
-| ![](https://raw.githubusercontent.com/TheeraphatStudent/cavimg/main/images/usage-img.png) | ![](https://raw.githubusercontent.com/TheeraphatStudent/cavimg/main/images/usage-cavimg.png) |
+![A plain <img> opens its save menu and drags out; a <cav-img> does neither](https://raw.githubusercontent.com/th3r-dev/cavimg/main/images/showcase.gif)
+
+![How cavimg works, in two modes. src mode, no server change: your page loads the image in memory and draws it on a canvas with the URL removed, which blocks right-click save and drag-out but not the Network tab or toDataURL. Manifest mode, with cavimg-origin: the server shuffles the image into 8 signed pieces and the element puts them back on a canvas scripts can't read, which blocks the Network tab and toDataURL but not screenshots or people who read the code.](https://raw.githubusercontent.com/th3r-dev/cavimg/main/images/how-it-works-light.svg)
 
 ## Install
+
 ```bash
 npm i cavimg
 ```
-CDN: `<script src="https://cdn.jsdelivr.net/npm/cavimg"></script>` (registers `<cav-img>`).
 
-## Quick start
-- **HTML / Vite:** `import 'cavimg'` then `<cav-img src="…" alt="…"></cav-img>`
-- **Next.js:** `useEffect(() => { import('cavimg').then(m => m.defineCavImg()); }, [])` (Web Components are client-only).
-- **Angular:** add `CUSTOM_ELEMENTS_SCHEMA`, call `defineCavImg()`.
+Without a bundler: `<script src="https://cdn.jsdelivr.net/npm/cavimg"></script>`
+
+## Use
+
+```html
+<script type="module">import 'cavimg';</script>
+
+<cav-img src="/photo.jpg" alt="Product shot" fit="cover"></cav-img>
+```
+
+- **Next.js:** `useEffect(() => { import('cavimg').then((m) => m.defineCavImg()); }, [])`. Custom elements only exist in the browser.
+- **Angular:** call `defineCavImg()` and add `CUSTOM_ELEMENTS_SCHEMA`.
 
 ## API
-- **Attributes:** `src`, `fit` = `contain` (default) \| `cover` \| `fill`, `alt`.
-- **Properties:** `el.src` (get/set), `el.fit`, `el.load(url)`.
-- **Events:** `cav-load`, `cav-error`.
-- **Functional:** `renderToCanvas(canvas, url, { fit })`, `defineCavImg(tag?)`.
 
-## What it stops (and what it doesn't)
-Blocks right-click *Save image as…*, drag-to-desktop, and hides the URL from the DOM
-inspector. It does **not** stop the Network tab, `canvas.toDataURL()`, screenshots, or
-headless scraping — no client-side canvas library can. Use it to discourage casual
-reuse, not to protect genuinely sensitive images.
+| Name | Kind | Does |
+|---|---|---|
+| `src` | attribute, property | Image URL. Removed from the DOM after load; the property still returns it. |
+| `fit` | attribute, property | `contain` (default), `cover` or `fill`. |
+| `alt` | attribute | Becomes `aria-label`. The element has `role="img"`. |
+| `load(url)` | method | Loads a new image. |
+| `cav-load`, `cav-error` | events | The image was drawn, or failed to load. |
+| `renderToCanvas(canvas, url, { fit })` | function | Draws into a canvas you own. |
+| `defineCavImg(tag?)` | function | Registers the element. Does nothing on the server. |
 
-## 📖 Full documentation
-Live demo, per-framework guides, performance analysis, and the complete client-side
-copy-vector **threat matrix**:
+Images from another host need CORS headers, or `cav-error` fires.
 
-**https://github.com/TheeraphatStudent/cavimg**
+## Limits
+
+Blocks right-click save, drag-out, copy image, and the URL in the Elements panel. Can't
+block the Network tab, `canvas.toDataURL()`, screenshots or headless scraping. Don't use it
+for images that have to stay private.
+[Threat matrix](https://github.com/th3r-dev/cavimg/blob/main/docs/threat-matrix.md)
 
 ## License
+
 MIT © th33raphat
