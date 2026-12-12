@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "showcase": "node ../scripts/make-showcase-gif.mjs"
+    "showcase": "node ../scripts/make-showcase-gif.mjs",
+    "test:scramble": "playwright test -c playwright.scramble.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1",
+    "@playwright/test": "^1.66.0",
     "gifenc": "^1.0.3",
     "pngjs": "^7.0.0"
   }

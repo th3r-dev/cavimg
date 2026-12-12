@@ -1,6 +1,6 @@
 {
   "name": "cavimg",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "An covering image: render an image to <canvas> to make it undraggable and harder to copy",
   "type": "module",
   "main": "./dist/index.js",
@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./permutation": {
+      "types": "./dist/permutation.d.ts",
+      "import": "./dist/permutation.js"
     },
     "./package.json": "./package.json"
   },
@@ -48,16 +52,16 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheeraphatStudent/cavimg.git"
+    "url": "git+https://github.com/th3r-dev/cavimg.git"
   },
   "bugs": {
-    "url": "https://github.com/TheeraphatStudent/cavimg/issues"
+    "url": "https://github.com/th3r-dev/cavimg/issues"
   },
-  "homepage": "https://github.com/TheeraphatStudent/cavimg#readme",
+  "homepage": "https://github.com/th3r-dev/cavimg#readme",
   "devDependencies": {
-    "happy-dom": "^20.11.1",
-    "tsup": "^8.5.1",
+    "happy-dom": "^21.0.4",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   }
 }

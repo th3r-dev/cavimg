@@ -14,9 +14,9 @@ on:
           - publish
         default: stage
       dist_tag:
-        description: "npm dist-tag to publish under"
+        description: "npm dist-tag. Leave empty to pick automatically: alpha for prerelease versions, latest otherwise."
         type: string
-        default: latest
+        default: ""
       dry_run:
         description: "Pack/manifest check. Does NOT test OIDC auth, and fails if the version is already published."
         type: boolean
@@ -100,8 +100,24 @@ jobs:
         working-directory: ${{ env.PACKAGE_DIR }}
         run: |
           MODE="${MODE:-publish}"
-          DIST_TAG="${DIST_TAG:-latest}"
           DRY_RUN="${DRY_RUN:-false}"
+
+          version="$(node -p "require('./package.json').version")"
+          case "${version}" in
+            *-*) is_prerelease=true ;;
+            *)   is_prerelease=false ;;
+          esac
+
+          if [ -z "${DIST_TAG}" ]; then
+            if [ "${is_prerelease}" = "true" ]; then
+              DIST_TAG="alpha"
+            else
+              DIST_TAG="latest"
+            fi
+            echo "Resolved dist-tag ${DIST_TAG} for version ${version}"
+          elif [ "${is_prerelease}" = "true" ] && [ "${DIST_TAG}" = "latest" ]; then
+            echo "::warning::Publishing prerelease ${version} under 'latest' — plain 'npm i cavimg' will resolve to it."
+          fi
 
           args="--tag ${DIST_TAG} --provenance"
           if [ "${DRY_RUN}" = "true" ]; then

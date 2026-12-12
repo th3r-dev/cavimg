@@ -25,3 +25,5 @@ e2e/**/fixtures/large/**
 .pnpm-store
 
 graphify-out
+# GitHub Pages: copied from packages/cavimg/dist at deploy time
+site/cavimg.js

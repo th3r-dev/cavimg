@@ -70,10 +70,17 @@ jobs:
         run: |
           DRY_RUN="${DRY_RUN:-false}"
 
+          version="$(node -p "require('./package.json').version")"
+          case "${version}" in
+            *-*) DIST_TAG="alpha" ;;
+            *)   DIST_TAG="latest" ;;
+          esac
+          echo "Resolved dist-tag ${DIST_TAG} for version ${version}"
+
           # GitHub Packages rejects unscoped names; rename only the packed copy.
           npm pkg set name="${SCOPED_NAME}"
 
-          args="--registry=https://npm.pkg.github.com --tag latest"
+          args="--registry=https://npm.pkg.github.com --tag ${DIST_TAG}"
           if [ "${DRY_RUN}" = "true" ]; then
             args="${args} --dry-run"
             echo "::warning::--dry-run packs the tarball only; it does NOT contact GitHub Packages."

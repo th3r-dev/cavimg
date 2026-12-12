@@ -56,6 +56,70 @@ jobs:
       - name: Build
         run: pnpm --filter cavimg build
 
+  origin:
+    name: cavimg-origin (typecheck / test)
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.27.0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter cavimg-origin... --ignore-scripts
+
+      - name: Typecheck
+        run: pnpm --filter cavimg-origin typecheck
+
+      - name: Test
+        run: pnpm --filter cavimg-origin test
+
+  scramble-e2e:
+    name: scrambled delivery (Chromium / Firefox / WebKit)
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.27.0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter cavimg-origin... --filter @cavimg/e2e --ignore-scripts
+
+      - name: Build cavimg
+        run: pnpm --filter cavimg build
+
+      - name: Install browsers
+        working-directory: e2e
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Test
+        run: pnpm --filter @cavimg/e2e run test:scramble
+
   mcp:
     name: cavimg-mcp (vet / test)
     runs-on: ubuntu-latest
